@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>Мои домашние задания</h2>
+<a href="{% url 'homework_create' %}" class="btn btn-primary mb-3">➕ Добавить задание</a>
+
+<ul class="nav nav-tabs" id="homeworkTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="active-tab" data-bs-toggle="tab" data-bs-target="#active" type="button" role="tab">Активные</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="completed-tab" data-bs-toggle="tab" data-bs-target="#completed" type="button" role="tab">Завершённые</button>
+    </li>
+</ul>
+
+<div class="tab-content mt-3">
+    <!-- Активные -->
+    <div class="tab-pane fade show active" id="active" role="tabpanel">
+        <div class="list-group">
+            {% for hw in active_homeworks %}
+                <div class="list-group-item list-group-item-action">
+                    <div class="d-flex w-100 justify-content-between">
+                        <h5 class="mb-1">{{ hw.title }}</h5>
+                        <small>{{ hw.due_date|date:"d.m.Y H:i" }}</small>
+                    </div>
+                    <p class="mb-1">{{ hw.description|truncatechars:100 }}</p>
+                    <small>Предмет: {{ hw.subject.name|default:"—" }}</small>
+                    <div class="mt-2">
+                        <a href="{% url 'homework_edit' hw.id %}" class="btn btn-sm btn-outline-secondary">✏️</a>
+                        <a href="{% url 'homework_delete' hw.id %}" class="btn btn-sm btn-outline-danger">🗑️</a>
+                        <button class="btn btn-sm btn-outline-success toggle-complete" data-id="{{ hw.id }}" data-completed="false">✔️ Выполнено</button>
+                    </div>
+                </div>
+            {% empty %}
+                <p>Нет активных заданий.</p>
+            {% endfor %}
+        </div>
+    </div>
+    <!-- Завершённые -->
+    <div class="tab-pane fade" id="completed" role="tabpanel">
+        <div class="list-group">
+            {% for hw in completed_homeworks %}
+                <div class="list-group-item list-group-item-action list-group-item-success">
+                    <div class="d-flex w-100 justify-content-between">
+                        <h5 class="mb-1"><del>{{ hw.title }}</del></h5>
+                        <small>{{ hw.due_date|date:"d.m.Y H:i" }}</small>
+                    </div>
+                    <p class="mb-1">{{ hw.description|truncatechars:100 }}</p>
+                    <small>Предмет: {{ hw.subject.name|default:"—" }}</small>
+                    <div class="mt-2">
+                        <button class="btn btn-sm btn-outline-warning toggle-complete" data-id="{{ hw.id }}" data-completed="true">↩️ Вернуть в активные</button>
+                    </div>
+                </div>
+            {% empty %}
+                <p>Нет завершённых заданий.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.toggle-complete').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const id = this.dataset.id;
+        const currentState = this.dataset.completed === 'true';
+        const newState = !currentState;
+        fetch(`/homework/${id}/toggle/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ completed: newState })
+        }).then(response => response.json())
+          .then(data => {
+              if (data.status === 'ok') {
+                  location.reload(); // простой способ обновить список
+              }
+          });
+    });
+});
+function getCookie(name) { /* та же функция */ }
+</script>
+{% endblock %}

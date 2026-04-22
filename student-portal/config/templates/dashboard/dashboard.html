@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="row">
+    <!-- Колонка 1: Сегодняшние пары -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                📅 Сегодня ({{ today|date:"l, d.m.Y" }})
+            </div>
+            <div class="card-body">
+                {% for lesson in today_lessons %}
+                    <div class="border-bottom pb-2 mb-2">
+                        <strong>{{ lesson.subject.name }}</strong><br>
+                        🕒 {{ lesson.start_time|time:"H:i" }} - {{ lesson.end_time|time:"H:i" }}<br>
+                        🚪 Ауд. {{ lesson.room|default:"—" }}
+                    </div>
+                {% empty %}
+                    <p class="text-muted">Сегодня пар нет. Можно отдохнуть 😎</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Колонка 2: Ближайшие дедлайны -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                ⏰ Ближайшие дедлайны
+            </div>
+            <div class="card-body">
+                {% for hw in upcoming_deadlines %}
+                    <div class="border-bottom pb-2 mb-2">
+                        <strong>{{ hw.title }}</strong>
+                        <span class="badge bg-secondary">{{ hw.subject.name }}</span><br>
+                        📆 Сдать до: {{ hw.due_date|date:"d.m.Y H:i" }}
+                        {% if hw.is_overdue %}
+                            <span class="badge bg-danger">Просрочено!</span>
+                        {% endif %}
+                    </div>
+                {% empty %}
+                    <p class="text-muted">Дедлайнов нет. Вы молодец! 🎉</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Колонка 3: Моё ДЗ (активные) -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                📚 Моё ДЗ
+                <a href="{% url 'homework_create' %}" class="btn btn-sm btn-light float-end">+ Добавить</a>
+            </div>
+            <div class="card-body">
+                {% for hw in my_homeworks %}
+                    <div class="form-check">
+                        <input class="form-check-input homework-checkbox" type="checkbox" value="{{ hw.id }}" id="hw{{ hw.id }}">
+                        <label class="form-check-label" for="hw{{ hw.id }}">
+                            {{ hw.title }} <small class="text-muted">({{ hw.subject.name }})</small>
+                        </label>
+                        <small class="text-muted d-block">до {{ hw.due_date|date:"d.m H:i" }}</small>
+                    </div>
+                {% empty %}
+                    <p class="text-muted">Нет активных заданий.</p>
+                {% endfor %}
+                <hr>
+                <a href="{% url 'homework_list' %}" class="btn btn-outline-primary btn-sm">Все задания</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// AJAX для отметки выполнения задания прямо из дашборда
+document.querySelectorAll('.homework-checkbox').forEach(cb => {
+    cb.addEventListener('change', function() {
+        const homeworkId = this.value;
+        const isChecked = this.checked;
+
+        fetch(`/homework/${homeworkId}/toggle/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ completed: isChecked })
+        }).then(response => response.json())
+          .then(data => {
+              if (data.status === 'ok') {
+                  // Опционально можно перезагрузить страницу или удалить элемент
+                  // Для простоты оставим как есть
+              }
+          });
+    });
+});
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+</script>
+{% endblock %}

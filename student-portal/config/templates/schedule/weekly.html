@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>Расписание на неделю</h2>
+<div class="row">
+    {% for day_code, day_data in schedule.items %}
+        <div class="col-md-6 mb-3">
+            <div class="card">
+                <div class="card-header">
+                    {{ day_data.name }}
+                </div>
+                <ul class="list-group list-group-flush">
+                    {% for lesson in day_data.lessons %}
+                        <li class="list-group-item">
+                            <strong>{{ lesson.start_time|time:"H:i" }} - {{ lesson.end_time|time:"H:i" }}</strong>
+                            {{ lesson.subject.name }}<br>
+                            <small>Преп.: {{ lesson.subject.teacher }} | Ауд. {{ lesson.room }}</small>
+                            {% if lesson.week_type != 'both' %}
+                                <span class="badge bg-info">{{ lesson.get_week_type_display }}</span>
+                            {% endif %}
+                        </li>
+                    {% empty %}
+                        <li class="list-group-item text-muted">Нет занятий</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}
